@@ -25,6 +25,8 @@ import RecycleBinPage from "@/pages/RecycleBinPage"
 import PendingReviewPage from "@/pages/PendingReviewPage"
 import IncidentReportsPage from "@/pages/IncidentReportsPage"
 import MyProfilePage from "@/pages/MyProfilePage"
+import StaffAccountSettingsPage from "@/pages/StaffAccountSettingsPage"
+import MessagesPage from "@/pages/MessagesPage"
 import AgenciesListPage from "@/pages/AgenciesListPage"
 import AgencyDetailPage from "@/pages/AgencyDetailPage"
 import AgenciesDashboardPage from "@/pages/AgenciesDashboardPage"
@@ -37,7 +39,11 @@ import AgencyPortalStaffPage from "@/pages/AgencyPortalStaffPage"
 import AgencyPortalDeploymentsPage from "@/pages/AgencyPortalDeploymentsPage"
 import AgencyPortalMessagesPage from "@/pages/AgencyPortalMessagesPage"
 import AcknowledgmentFormPage from "@/pages/AcknowledgmentFormPage"
+import EventBookOnPage from "@/pages/EventBookOnPage"
 import CustomFormFillPage from "@/pages/CustomFormFillPage"
+import PurchaseOrdersPage from "@/pages/PurchaseOrdersPage"
+import SuppliersPage from "@/pages/SuppliersPage"
+import PublicSupplierEvaluationPage from "@/pages/PublicSupplierEvaluationPage"
 import { ErrorBoundary } from "@/components/ErrorBoundary"
 import type { ReactNode } from "react"
 
@@ -76,6 +82,7 @@ function AuthenticatedApp() {
       <Routes>
         <Route element={<StaffLayout />}>
           <Route index element={<MyProfilePage />} />
+          <Route path="account-settings" element={<StaffAccountSettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
@@ -121,6 +128,9 @@ function AuthenticatedApp() {
         <Route path="admin/event-instructions" element={<EventInstructionsPanel />} />
         <Route path="custom-forms" element={<CustomFormsPage />} />
         <Route path="custom-forms/:id/responses" element={<CustomFormResponsesPage />} />
+        <Route path="purchase-orders" element={<PurchaseOrdersPage />} />
+        <Route path="suppliers" element={<SuppliersPage />} />
+        <Route path="messages" element={<MessagesPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
@@ -170,8 +180,10 @@ export default function App() {
               page ever assumes req.user; see each component's own header
               comment on why. */}
           <Route path="/acknowledge/:token" element={<AcknowledgmentFormPage />} />
+          <Route path="/event-book-on/:token" element={<EventBookOnPage />} />
           <Route path="/custom-forms/:formId/fill" element={<CustomFormFillPage />} />
           <Route path="/compliance-calendar/shared/:token" element={<PublicComplianceCalendarPage />} />
+          <Route path="/supplier-evaluation/:token" element={<PublicSupplierEvaluationPage />} />
           <Route
             path="/*"
             element={

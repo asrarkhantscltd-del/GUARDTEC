@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { useAuth, type Permissions } from "@/contexts/AuthContext"
 import { useTheme } from "@/contexts/ThemeContext"
 import { Button } from "@/components/ui/button"
-import { downloadExport } from "@/lib/utils"
+import { downloadExport, initials } from "@/lib/utils"
 import { api } from "@/lib/api"
 import {
   LayoutDashboard, Users, Truck, ShieldCheck, LogOut,
@@ -14,12 +14,14 @@ import {
   Camera, Loader2, Sun, Moon, AlertTriangle,
   ChevronDown, UserCog, Eye, EyeOff, FileSpreadsheet,
   Building2, CalendarDays, FileText, ListChecks,
-  BellRing, BellOff, History, Target, Trash2,
+  BellRing, BellOff, History, Target, Trash2, ShoppingCart, BadgeCheck, MessageSquare,
 } from "lucide-react"
 import { useState, useEffect, useRef } from "react"
 import { pushSupported, getExistingSubscription, enablePush, disablePush } from "@/lib/push"
 import ChangePasswordModal from "@/components/ChangePasswordModal"
-// import AiChat from "@/components/AiChat" — see the note by its (commented-out) render call below
+import { usePermissions } from "@/hooks/usePermissions"
+import { useNotifications } from "@/hooks/useNotifications"
+import { useInboxUnread } from "@/hooks/useInboxUnread"
 
 interface NavItem {
   label: string
@@ -39,6 +41,7 @@ const navGroups = [
 
 const navItems: NavItem[] = [
   { label: "Dashboard",        to: "/",                icon: <LayoutDashboard className="h-4 w-4" />,  group: "core" },
+  { label: "Messages",         to: "/messages",        icon: <MessageSquare className="h-4 w-4" />,    permission: "staff",          group: "core" },
   { label: "Staff",            to: "/staff",           icon: <Users className="h-4 w-4" />,            permission: "staff",          group: "operations" },
   { label: "Fleet",            to: "/fleet",           icon: <Truck className="h-4 w-4" />,            permission: "fleet",          group: "operations" },
   { label: "Sites",            to: "/sites",           icon: <MapPin className="h-4 w-4" />,           permission: "sites",          group: "operations" },
@@ -51,6 +54,8 @@ const navItems: NavItem[] = [
   { label: "Agency Deployments", to: "/admin/deployments",       icon: <CalendarDays className="h-4 w-4" />, permission: "staff",  group: "operations" },
   { label: "Agency Performance", to: "/admin/agencies-dashboard", icon: <ShieldCheck className="h-4 w-4" />, permission: "staff",  group: "compliance" },
   { label: "Assignment Instructions", to: "/admin/event-instructions", icon: <ListChecks className="h-4 w-4" />,  permission: "staff",  group: "compliance" },
+  { label: "Purchase Orders",  to: "/purchase-orders",  icon: <ShoppingCart className="h-4 w-4" />,    permission: "purchase_orders", group: "admin" },
+  { label: "Approved Suppliers", to: "/suppliers",      icon: <BadgeCheck className="h-4 w-4" />,      permission: "suppliers",      group: "admin" },
   { label: "Custom Forms",     to: "/custom-forms",              icon: <FileText className="h-4 w-4" />,     permission: "staff",  group: "admin" },
   { label: "Team Access",      to: "/users",           icon: <KeyRound className="h-4 w-4" />,         directorOnly: true,           group: "admin" },
   { label: "Manage Roles",     to: "/roles",           icon: <Shield className="h-4 w-4" />,           directorOnly: true,           group: "admin" },
@@ -60,6 +65,7 @@ const navItems: NavItem[] = [
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth()
+  const { can } = usePermissions()
   const { isDark, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const location = useLocation()
@@ -68,10 +74,7 @@ export default function DashboardLayout() {
   const [myPhotoUrl, setMyPhotoUrl] = useState<string | null>(null)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const photoInputRef = useRef<HTMLInputElement>(null)
-  const [notifications, setNotifications] = useState<{
-    id: string; type: string; actor_name: string; summary: string
-    link_staff_id?: string; link_tab?: string; link_incident_id?: string; link_agency_id?: string; created_at: string
-  }[]>([])
+  const { notifications, dismiss: dismissNotif, dismissAll: dismissAllNotifs } = useNotifications()
   const [showAlerts, setShowAlerts] = useState(false)
   // Push notifications — managers/directors only for now. `null` while the
   // existing-subscription check is still in flight, so the toggle doesn't
@@ -127,29 +130,20 @@ export default function DashboardLayout() {
       .catch(() => {})
   }, [])
 
-  useEffect(() => {
-    function fetchNotifs() {
-      api.get<{ ok: boolean; notifications: typeof notifications }>("/api/notifications")
-        .then(d => { if (d?.ok) setNotifications(d.notifications ?? []) })
-        .catch(() => {})
-    }
-    fetchNotifs()
-    const id = setInterval(fetchNotifs, 30000)
-    return () => clearInterval(id)
-  }, [])
+  const canMessage = can("staff")
+  const msgUnread = useInboxUnread(canMessage)
 
   function clearAllNotifications() {
-    setNotifications([])
-    api.post('/api/notifications/seen-all').catch(() => {})
+    dismissAllNotifs()
   }
 
   function goToNotification(n: { id: string; type: string; link_staff_id?: string; link_tab?: string; link_incident_id?: string; link_agency_id?: string }) {
-    setNotifications(prev => prev.filter(x => x.id !== n.id))
-    api.post(`/api/notifications/${n.id}/seen`).catch(() => {})
+    dismissNotif(n.id)
     setShowAlerts(false)
     if (n.type === "incident_report") navigate("/incident-reports")
     else if (n.type === "profile_submission") navigate("/pending-review")
     else if (n.type === "compliance_calendar_reminder") navigate("/compliance-calendar")
+    else if (n.type === "supplier_evaluation") navigate("/suppliers")
     else if (n.link_agency_id) navigate(`/admin/agencies/${n.link_agency_id}${n.link_tab ? `?tab=${n.link_tab}` : ""}`)
     else if (n.link_staff_id) navigate(`/staff/${n.link_staff_id}${n.link_tab ? `?tab=${n.link_tab}` : ""}`)
   }
@@ -333,6 +327,11 @@ export default function DashboardLayout() {
                                 )}
                                 <span className={`relative z-10 transition-transform duration-200 ${!isActive ? "group-hover:scale-110" : ""}`}>{item.icon}</span>
                                 <span className="relative z-10">{item.label}</span>
+                                {item.to === "/messages" && msgUnread > 0 && (
+                                  <span className={`relative z-10 ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${isActive ? "bg-white text-primary" : "bg-primary text-white animate-pulse"}`}>
+                                    {msgUnread > 99 ? "99+" : msgUnread}
+                                  </span>
+                                )}
                               </>
                             )}
                           </NavLink>
@@ -357,7 +356,7 @@ export default function DashboardLayout() {
               {myPhotoUrl
                 ? <img src={myPhotoUrl} alt="Profile" className="h-9 w-9 rounded-full object-cover" />
                 : <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/70 text-xs font-bold text-white shadow-[0_2px_8px_rgba(228,6,19,0.35)]">
-                    {user?.full_name?.split(" ").filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase()}
+                    {initials(user?.full_name ?? "")}
                   </div>}
               <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                 {uploadingPhoto ? <Loader2 className="h-3.5 w-3.5 text-white animate-spin" /> : <Camera className="h-3.5 w-3.5 text-white" />}
@@ -423,6 +422,24 @@ export default function DashboardLayout() {
             <p className="hidden text-xs text-muted-foreground md:block">
               {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
             </p>
+
+            {/* ── Messages — a labelled, highlighted button (not an icon in the corner) ── */}
+            {canMessage && (
+              <button onClick={() => navigate("/messages")} title="Messages"
+                className={`relative inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
+                  msgUnread > 0
+                    ? "bg-primary text-white shadow-[0_4px_14px_-2px_rgba(228,6,19,0.45)] hover:bg-primary/90"
+                    : "border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
+                }`}>
+                <MessageSquare className="h-4 w-4" />
+                <span className="hidden sm:inline">Messages</span>
+                {msgUnread > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-primary">
+                    {msgUnread > 99 ? "99+" : msgUnread}
+                  </span>
+                )}
+              </button>
+            )}
 
             {/* ── Generate Report — shows dropdown on click ──
                 Same mobile treatment as the bell below: not positioned under `sm`, so the
@@ -684,7 +701,7 @@ export default function DashboardLayout() {
                   {myPhotoUrl
                     ? <img src={myPhotoUrl} alt="Profile" className="h-7 w-7 object-cover" />
                     : <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/70 text-[10px] font-bold text-white shadow-sm">
-                        {user?.full_name?.split(" ").filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase()}
+                        {initials(user?.full_name ?? "")}
                       </div>}
                   {uploadingPhoto && (
                     <div className="absolute inset-0 rounded-full bg-black/60 flex items-center justify-center">
@@ -724,7 +741,7 @@ export default function DashboardLayout() {
                         {myPhotoUrl
                           ? <img src={myPhotoUrl} alt="Profile" className="h-12 w-12 object-cover" />
                           : <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary/70 text-sm font-bold text-white shadow-md">
-                              {user?.full_name?.split(" ").filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase()}
+                              {initials(user?.full_name ?? "")}
                             </div>}
                         <div className="absolute inset-0 rounded-full bg-black/55 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                           {uploadingPhoto ? <Loader2 className="h-4 w-4 text-white animate-spin" /> : <Camera className="h-4 w-4 text-white" />}
@@ -872,12 +889,6 @@ export default function DashboardLayout() {
         onChange={e => handleMyPhotoUpload(e.target.files?.[0] ?? null)}
       />
 
-      {/* AI Compliance Assistant — floating chat widget, hidden 2026-08-20:
-          the n8n webhook it calls (/api/ai-chat -> N8N_AI_WEBHOOK) is
-          returning 404, so every question just failed. Pulled from view
-          rather than deleted — the plan is a rebuilt version answering
-          directly off Postgres (no n8n hop), not restoring this one as-is. */}
-      {/* <AiChat /> */}
     </div>
   )
 }

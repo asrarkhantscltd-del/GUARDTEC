@@ -142,6 +142,8 @@ export interface StaffMember {
   // Login role of the linked user account (director/ops_manager/etc), if any
   // — office-based roles are exempt from SIA/CSCS/training compliance checks.
   linkedRole?: string | null
+  // Computed server-side from linkedRole (lib/complianceCalc.js is the one list).
+  officeExempt?: boolean
   email?: string
   phone?: string
   nationality?: string
@@ -171,6 +173,10 @@ export interface StaffMember {
   driverLicence?: DriverLicenceInfo
   driverAssignment?: DriverAssignmentInfo
   pending_submission?: { driverLicence?: DriverLicenceInfo }
+  wizard_draft?: {
+    references?: { ref1?: ReferenceDetail; ref2?: ReferenceDetail }
+    employmentHistoryDetail?: unknown[]
+  }
   documents?: {
     siaPhysical?:      { uploaded?: boolean; date?: string }
     cscsCard?:         { uploaded?: boolean; date?: string }
