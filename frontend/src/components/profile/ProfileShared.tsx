@@ -3,6 +3,7 @@ import { toast } from "sonner"
 import { Loader2, Upload, ShieldCheck, Download, FileText, Eye, EyeOff } from "lucide-react"
 import { Label } from "@/components/ui/label"
 import { api, ApiError } from "@/lib/api"
+import { openDocBlob } from "@/lib/utils"
 
 // Documents your OFFICE/manager uploads for you — e.g. a signed contract or
 // assignment instructions once you've returned a signed copy via Messages.
@@ -28,10 +29,10 @@ export function ManagerDocRow({ label, staffId, docKey, uploaded, date }: {
         </div>
       </div>
       {uploaded && (
-        <a href={`/api/staff/${staffId}/documents/${docKey}`} target="_blank" rel="noopener noreferrer"
+        <button onClick={() => openDocBlob(`/api/staff/${staffId}/documents/${docKey}`).catch(() => toast.error("Could not load document"))}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors">
           <Download className="h-3.5 w-3.5" /> View / Download
-        </a>
+        </button>
       )}
     </div>
   )
@@ -58,10 +59,10 @@ export function ConfidentialDocRow({ label, staffId, docKey, date }: {
         <div className="text-sm font-medium">{label}</div>
         <div className="mt-0.5 text-xs text-muted-foreground">Shared by your office{date ? ` · ${date}` : ""}</div>
       </div>
-      <a href={`/api/staff/${staffId}/documents/${docKey}`} target="_blank" rel="noopener noreferrer"
+      <button onClick={() => openDocBlob(`/api/staff/${staffId}/documents/${docKey}`).catch(() => toast.error("Could not load document"))}
         className="inline-flex shrink-0 items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors">
         <Download className="h-3.5 w-3.5" /> View / Download
-      </a>
+      </button>
     </div>
   )
 }
@@ -129,10 +130,10 @@ export function ConfidentialDocManagerRow({ label, uploadUrl, visibilityUrl, dow
       </div>
       {uploaded && (
         <>
-          <a href={downloadUrl} target="_blank" rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1 text-xs text-primary hover:underline">View</a>
-          <a href={downloadUrl} download
-            className="inline-flex shrink-0 items-center gap-1 text-xs text-primary hover:underline">Download</a>
+          <button onClick={() => openDocBlob(downloadUrl).catch(() => toast.error("Could not load document"))}
+            className="inline-flex shrink-0 items-center gap-1 text-xs text-primary hover:underline">View</button>
+          <button onClick={() => openDocBlob(downloadUrl, true).catch(() => toast.error("Could not load document"))}
+            className="inline-flex shrink-0 items-center gap-1 text-xs text-primary hover:underline">Download</button>
           <button type="button" onClick={toggleVisibility} disabled={togglingVisibility}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
               visibleToSubject
@@ -200,8 +201,8 @@ export function DocUploadRow({ label, hint, staffId, docKey, initialUploaded, on
             <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700 dark:bg-green-950/40 dark:text-green-400">
               <ShieldCheck className="h-3 w-3" /> Uploaded
             </span>
-            <a href={`/api/staff/${staffId}/documents/${docKey}`} target="_blank" rel="noopener noreferrer"
-              className="text-xs text-primary hover:underline">View</a>
+            <button onClick={() => openDocBlob(`/api/staff/${staffId}/documents/${docKey}`).catch(() => toast.error("Could not load document"))}
+              className="text-xs text-primary hover:underline">View</button>
           </>
         )}
         <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted ${uploading ? "pointer-events-none opacity-50" : ""}`}>
@@ -264,8 +265,8 @@ export function TrainingCertRow({ label, staffId, courseKey, item, onUploaded }:
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {uploaded && (
-          <a href={`/api/staff/${staffId}/training/${courseKey}/certificate`} target="_blank" rel="noopener noreferrer"
-            className="text-xs text-primary hover:underline">View</a>
+          <button onClick={() => openDocBlob(`/api/staff/${staffId}/training/${courseKey}/certificate`).catch(() => toast.error("Could not load document"))}
+            className="text-xs text-primary hover:underline">View</button>
         )}
         {uploaded ? (
           <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted ${uploading ? "pointer-events-none opacity-50" : ""}`}>

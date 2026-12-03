@@ -10,6 +10,27 @@ export function cn(...inputs: ClassValue[]) {
 // worker's navigation handling and served the cached SPA shell instead of
 // the real response. fetch() is not a "navigate" request, so it bypasses
 // that and reliably saves the file to the browser's Downloads folder.
+// View or download a document via fetch+blob so session cookies are always
+// sent — direct <a href> on mobile hands off to the native viewer which drops
+// the cookie and gets "not logged in" from the API.
+export async function openDocBlob(url: string, download = false): Promise<void> {
+  const res = await fetch(url, { credentials: "include" })
+  if (!res.ok) throw new Error("Could not load document")
+  const blob = await res.blob()
+  const blobUrl = URL.createObjectURL(blob)
+  if (download) {
+    const cd = res.headers.get("Content-Disposition") || ""
+    const match = cd.match(/filename="?([^"]+)"?/)
+    const filename = match ? match[1] : url.split("/").pop() ?? "document"
+    const a = document.createElement("a")
+    a.href = blobUrl; a.download = filename
+    document.body.appendChild(a); a.click(); a.remove()
+  } else {
+    window.open(blobUrl, "_blank")
+  }
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000)
+}
+
 export async function downloadExport(url: string, fallbackFilename: string) {
   try {
     const res = await fetch(url, { credentials: "include" })

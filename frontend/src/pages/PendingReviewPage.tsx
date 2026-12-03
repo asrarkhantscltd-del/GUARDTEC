@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { api } from "@/lib/api"
+import { openDocBlob } from "@/lib/utils"
 import {
   ClipboardCheck, Check, X, Loader2, Clock, Camera, ChevronDown, ChevronUp, AlertTriangle, FileText, Download, Eye,
 } from "lucide-react"
@@ -447,14 +448,14 @@ function DriverDocLinks({ staffId, documents }: { staffId: string; documents?: R
         {uploaded.map(d => (
           <span key={d.key} className="inline-flex items-center gap-1 rounded-md border bg-background pl-2.5 pr-1 py-1 text-xs font-medium">
             <FileText className="h-3.5 w-3.5 text-muted-foreground" />{d.label}
-            <a href={`/api/staff/${staffId}/documents/${d.key}`} target="_blank" rel="noopener noreferrer"
+            <button onClick={() => openDocBlob(`/api/staff/${staffId}/documents/${d.key}`).catch(() => toast.error("Could not load document"))}
               className="ml-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors" title="View">
               <Eye className="h-3.5 w-3.5" />
-            </a>
-            <a href={`/api/staff/${staffId}/documents/${d.key}`} download
+            </button>
+            <button onClick={() => openDocBlob(`/api/staff/${staffId}/documents/${d.key}`, true).catch(() => toast.error("Could not load document"))}
               className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors" title="Download">
               <Download className="h-3.5 w-3.5" />
-            </a>
+            </button>
           </span>
         ))}
       </div>

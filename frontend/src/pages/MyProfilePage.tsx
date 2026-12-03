@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react"
 import { toast } from "sonner"
-import { discTypeLabels, discTypeCls } from "@/lib/utils"
+import { discTypeLabels, discTypeCls, openDocBlob } from "@/lib/utils"
 import { api, ApiError } from "@/lib/api"
 import {
   ShieldCheck, AlertTriangle, Clock,
@@ -956,8 +956,8 @@ function SelfUploadDocRow({ label, docKey, staffId, uploaded, date, onChanged }:
         <div className="text-[11px] text-muted-foreground">{uploaded ? `Uploaded${date ? ` · ${date}` : ""}` : "Not uploaded"}</div>
       </div>
       {uploaded && (
-        <a href={`/api/staff/${staffId}/documents/${docKey}`} target="_blank" rel="noopener noreferrer"
-          className="shrink-0 text-xs text-primary hover:underline">View</a>
+        <button onClick={() => openDocBlob(`/api/staff/${staffId}/documents/${docKey}`).catch(() => toast.error("Could not load document"))}
+          className="shrink-0 text-xs text-primary hover:underline">View</button>
       )}
       <label className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border bg-background px-2.5 py-1.5 text-[11px] font-medium hover:bg-muted transition-colors ${uploading ? "pointer-events-none opacity-50" : ""}`}>
         {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}

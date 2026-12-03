@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { useAuth } from "@/contexts/AuthContext"
 import type { StaffMember, DiscRecord, TrainingItem, ExtraTrainingItem, TrainingRecord, EmploymentHistoryEntry } from "@/types/staff"
 import { RoleChipPicker, parseRoles } from "@/components/ui/role-picker"
-import { daysUntil, fmtDate, discTypeLabels, discTypeCls } from "@/lib/utils"
+import { daysUntil, fmtDate, discTypeLabels, discTypeCls, openDocBlob } from "@/lib/utils"
 import { api, ApiError } from "@/lib/api"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -78,16 +78,16 @@ function DocRow({
         <div className="flex items-center gap-2 shrink-0">
           <DocStatusChip status={status} />
           {viewUrl && (
-            <a href={viewUrl} target="_blank" rel="noopener noreferrer"
+            <button onClick={() => openDocBlob(viewUrl).catch(() => toast.error("Could not load document"))}
               className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="View document">
               <Eye className="h-3.5 w-3.5" />
-            </a>
+            </button>
           )}
           {viewUrl && (
-            <a href={viewUrl} download
+            <button onClick={() => openDocBlob(viewUrl, true).catch(() => toast.error("Could not load document"))}
               className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="Download document">
               <Download className="h-3.5 w-3.5" />
-            </a>
+            </button>
           )}
           {onEdit && (
             <button onClick={onEdit}
@@ -131,10 +131,10 @@ function AcsCheckRow({ label, done, note, viewUrl }: { label: string; done?: boo
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>
       {viewUrl && (
-        <a href={viewUrl} target="_blank" rel="noopener noreferrer"
+        <button onClick={() => openDocBlob(viewUrl).catch(() => toast.error("Could not load document"))}
           className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0" title="View document">
           <Eye className="h-3.5 w-3.5" />
-        </a>
+        </button>
       )}
     </div>
   )
@@ -1182,10 +1182,10 @@ export default function StaffDetailPage() {
                   </span>
                 </div>
                 {docDraft.uploaded && (
-                  <a href={`/api/staff/${id}/documents/${editingDocKey}`} target="_blank" rel="noopener noreferrer"
+                  <button onClick={() => openDocBlob(`/api/staff/${id}/documents/${editingDocKey}`).catch(() => toast.error("Could not load document"))}
                     className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
                     <Eye className="h-3 w-3" />View current document
-                  </a>
+                  </button>
                 )}
               </div>
 
@@ -1868,10 +1868,10 @@ export default function StaffDetailPage() {
                         {item?.number && <p className="text-xs text-muted-foreground">Cert # {item.number}</p>}
                         {item?.certUploaded ? (
                           <span className="mt-0.5 flex items-center gap-2">
-                            <a href={`/api/staff/${id}/training/${key}/certificate`} target="_blank" rel="noopener noreferrer"
+                            <button onClick={() => openDocBlob(`/api/staff/${id}/training/${key}/certificate`).catch(() => toast.error("Could not load document"))}
                               className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
                               <Eye className="h-3 w-3" />Certificate on file
-                            </a>
+                            </button>
                             <button onClick={() => setConfirmDeleteCertKey(key)}
                               className="text-xs text-muted-foreground hover:text-destructive transition-colors">Remove</button>
                           </span>
